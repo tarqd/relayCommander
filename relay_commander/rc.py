@@ -56,6 +56,23 @@ def update_redis(project: str, environment: str, feature: str, state: str) \
         LOG.error(ex)
         sys.exit(1)
 
+    # Get optional custom key format from environment
+    key_format = os.environ.get('REDIS_KEY_FORMAT')
+    
+    # If custom key format includes {client_id}, fetch it from LD API
+    client_id = None
+    if key_format and '{client_id}' in key_format:
+        ld_api = LaunchDarklyApi(os.environ.get('LD_API_KEY'), project)
+        envs = ld_api.get_environments(project)
+        for env in envs:
+            if env['key'] == environment:
+                client_id = env['client_id']
+                LOG.info("Retrieved client_id: %s for environment: %s", client_id, environment)
+                break
+        if not client_id:
+            LOG.error("Unable to find client_id for environment: %s", environment)
+            sys.exit(1)
+
     for host in hosts:
         LOG.info("connecting to %s:%s", host.host, host.port)
         try:
@@ -65,7 +82,9 @@ def update_redis(project: str, environment: str, feature: str, state: str) \
                     host.host,
                     host.port,
                     project,
-                    environment
+                    environment,
+                    key_format=key_format,
+                    client_id=client_id
                 )
                 redis.update_flag_record(new_state, feature)
                 create_file(project, environment, feature, new_state)
