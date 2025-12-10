@@ -14,6 +14,31 @@ class TestRedis(unittest.TestCase):
         formatted_key = 'ld:test:test:features'
         self.assertEqual(formatted_key, self.redis._format_key_name())
 
+    def test_format_key_name_custom_format(self):
+        # Test custom key format with client_id (Disney's use case)
+        redis = RedisWrapper(
+            'localhost', 
+            6379, 
+            'test-project', 
+            'production',
+            key_format='{env}-{client_id}:features',
+            client_id='abc123def456'
+        )
+        formatted_key = 'production-abc123def456:features'
+        self.assertEqual(formatted_key, redis._format_key_name())
+
+    def test_format_key_name_custom_format_with_project(self):
+        # Test custom format using project_key and environment_key
+        redis = RedisWrapper(
+            'localhost', 
+            6379, 
+            'my-project', 
+            'staging',
+            key_format='custom:{project_key}:{environment_key}:flags'
+        )
+        formatted_key = 'custom:my-project:staging:flags'
+        self.assertEqual(formatted_key, redis._format_key_name())
+
     def test_get_flag_record(self):
         # test unknown flag key raises exception
         with self.assertRaises(Exception):

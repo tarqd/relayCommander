@@ -49,18 +49,25 @@ class RedisWrapper():
     :param port: redis port.
     :param project_key: LaunchDarkly project key
     :param environment_key: LaunchDarkly environment key.
+    :param key_format: Optional custom key format template. Defaults to 'ld:{project_key}:{environment_key}:features'.
+                       Supports variables: {project_key}, {environment_key}, {client_id}
+    :param client_id: Optional LaunchDarkly client ID for custom key formats.
     """
 
-    def __init__(self, host, port, project_key, environment_key):
+    def __init__(self, host, port, project_key, environment_key, key_format=None, client_id=None):
         self.project_key = project_key
         self.environment_key = environment_key
+        self.client_id = client_id
+        self.key_format = key_format or 'ld:{project_key}:{environment_key}:features'
         self.redis = redis.Redis(host=host, port=port)
 
     def _format_key_name(self) -> str:
-        """Return formatted redis key name."""
-        key_name = 'ld:{0}:{1}:features'.format(
-            self.project_key,
-            self.environment_key
+        """Return formatted redis key name using the configured template."""
+        key_name = self.key_format.format(
+            project_key=self.project_key,
+            environment_key=self.environment_key,
+            client_id=self.client_id or '',
+            env=self.environment_key  # alias for environment_key for convenience
         )
         return key_name
 
